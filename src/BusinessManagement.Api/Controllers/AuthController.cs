@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 [Route("api/auth")]
 public class AuthController(AuthService auth) : ControllerBase
 {
+    
     [HttpPost("register"), AllowAnonymous]
     public async Task<ActionResult<UserDto>> Register(RegisterRequest request, CancellationToken ct)
         => StatusCode(StatusCodes.Status201Created, await auth.RegisterAsync(request.Email, request.Password, ct));
@@ -14,7 +15,8 @@ public class AuthController(AuthService auth) : ControllerBase
     [HttpPost("login"), AllowAnonymous]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request, CancellationToken ct)
     {
-        var token = await auth.LoginAsync(request.Email, request.Password, ct);
+        var clientAddress  = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var token = await auth.LoginAsync(request.Email, request.Password, clientAddress , ct);
         return Ok(new LoginResponse(token.AccessToken, "Bearer", token.ExpiresAtUtc));
     }
 

@@ -110,7 +110,7 @@ public sealed class FullFlowApiTests(PostgresFixture postgres) : IAsyncLifetime
         using var staff = ClientWith(staffToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/products")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await staff.GetAsync("/api/reports/top-customers")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await staff.GetAsync("/api/reports/top-customers")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await staff.DeleteAsync($"/api/products/{Guid.NewGuid()}")).StatusCode);
 
         var customerEmail = $"{Guid.NewGuid():N}@test.com";

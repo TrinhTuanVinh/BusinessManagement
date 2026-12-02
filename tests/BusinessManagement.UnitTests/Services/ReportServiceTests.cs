@@ -1,3 +1,4 @@
+using BusinessManagement.Application.Abstractions;
 using BusinessManagement.Application.Reports;
 using BusinessManagement.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -47,7 +48,7 @@ public class ReportServiceTests(PostgresFixture fixture)
         var counter = new QueryCounter();
         await using var db = fixture.CreateContext(counter);
 
-        await new ReportService(db).TopCustomersAsync(top, Ct);
+        await new ReportService(db, new NoopReadCache()).TopCustomersAsync(top, Ct);
 
         Assert.Equal(2, counter.Count);                                     // không phụ thuộc N
     }
@@ -57,8 +58,7 @@ public class ReportServiceTests(PostgresFixture fixture)
     {
         var customerId = await SeedBigCustomerAsync();
         await using var db = fixture.CreateContext();
-
-        var result = await new ReportService(db).TopCustomersAsync(100, Ct);
+        var result = await new ReportService(db, new NoopReadCache()).TopCustomersAsync(100, Ct);
 
         var row = Assert.Single(result, r => r.CustomerId == customerId);
         Assert.Equal(30_000_000_000m, row.Revenue);

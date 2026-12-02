@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<AuthService>();
 
         services.AddScoped<DiscountCalculator>();
+        services.AddSingleton<LoginAttemptLimiter>();
         services.AddScoped<IOrderProcessedHandler, LogOrderHandler>();
         services.AddScoped<IOrderProcessedHandler, NotifyOrderHandler>();
         services.AddScoped<RefundProcessor>();

@@ -10,9 +10,9 @@ public class AuthService
     private readonly IAppDbContext _db;
     private readonly IPasswordHasher _hasher;
     private readonly ITokenService _tokens;
-
-    public AuthService(IAppDbContext db, IPasswordHasher hasher, ITokenService tokens)
-        => (_db, _hasher, _tokens) = (db, hasher, tokens);
+    private readonly LoginAttemptLimiter _loginLimiter;
+    public AuthService(IAppDbContext db, IPasswordHasher hasher, ITokenService tokens, LoginAttemptLimiter loginLimiter)
+        => (_db, _hasher, _tokens, _loginLimiter) = (db, hasher, tokens, loginLimiter);
 
     public async Task<UserDto> RegisterAsync(string email, string password, CancellationToken ct)
     {
@@ -26,14 +26,14 @@ public class AuthService
         return new UserDto(user.Id, user.Email, user.Role.ToString());
     }
 
-    public async Task<TokenResult> LoginAsync(string email, string password, CancellationToken ct)
+    public async Task<TokenResult> LoginAsync(string email, string password, string clientAddress, CancellationToken ct)
     {
+        await _loginLimiter.EnsureAllowedAsync(clientAddress, email, ct);
         var normalized = (email ?? "").Trim().ToLowerInvariant();
         var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == normalized, ct);
-
-        var passwordOk = _hasher.Verify(user?.PasswordHash ?? _hasher.DummyHash, password);   // luôn chạy một lần băm
+        var passwordOk = _hasher.Verify(user?.PasswordHash ?? _hasher.DummyHash, password);
         if (user is null || !passwordOk || !user.IsActive)
-            throw new AuthenticationFailedException("Invalid email or password.");          // cùng một thông báo cho mọi lý do
+            throw new AuthenticationFailedException("Invalid email or password.");
 
         return _tokens.Create(user);
     }

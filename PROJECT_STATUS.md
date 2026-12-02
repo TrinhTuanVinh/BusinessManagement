@@ -163,6 +163,13 @@ API hiện có:
 | CI: restore, build, test trên `ubuntu-latest` với `--blame-hang-timeout`, kèm job build Dockerfile | Test treo thành lỗi có tên; CI là người kiểm tra trung thực về phụ thuộc ngầm vào máy dev |
 | Gom 10 migration thành một `InitialCreate` trước khi công khai repo | Chưa có DB dùng chung; lịch sử có thêm rồi hoàn tác và hai `defaultValue: false` có thể để lại DEFAULT trong DB |
 
+
+## Ngày 22
+- Redis tuỳ chọn (Redis:Enabled): tắt thì dùng lớp rỗng; bật mà Redis hỏng thì fail-open (cache gọi nguồn, limiter cho qua), có log cảnh báo
+- Giới hạn đăng nhập: script Lua nguyên tử (INCR + PEXPIRE), hai khoá theo (IP, email băm) và theo IP; 429 kèm Retry-After
+- Cache-aside với vô hiệu hoá bằng số phiên bản của khu vực + TTL làm chặn trên độ cũ; chỉ cache báo cáo (không cache tồn kho vì đổi theo từng đơn)
+- Idempotency-Key sẽ dùng PostgreSQL, không dùng Redis (dấu phải cùng transaction với đơn)
+- Redis: volatile-lru, không lưu đĩa; Api không phụ thuộc Redis khi khởi động
 ## 6. Database schema và migrations
 | Bảng | Ràng buộc |
 |---|---|
@@ -226,6 +233,8 @@ dotnet test --blame-hang-timeout 3m     # nếu nghi test treo
 - `IVoucherFactory` Singleton: đổi sang Scoped khi đọc DB
 - `PUT` là "ghi đè cuối cùng thắng"; sắp xếp theo tên phụ thuộc collation; `ToLower().Contains` không dùng index
 - Worker dispatch tuần tự; queue vẫn là classic (cân nhắc quorum)
+- Chống dập cache (nhiều request cùng tính lại khi hết hạn) chưa có; sau này khoá ngắn bằng SET NX
+- Giới hạn theo IP cần UseForwardedHeaders khi chạy sau ingress (GĐ 2B)
 
 **Bảo mật**
 - JWT stateless: không thu hồi được trước hạn; chưa có rate limiting, đổi mật khẩu, quản lý người dùng
@@ -235,10 +244,6 @@ dotnet test --blame-hang-timeout 3m     # nếu nghi test treo
 - Migrate lúc khởi động không an toàn khi nhiều instance Api: dùng job riêng
 - Dockerfile `COPY . .` nên restore lại từ đầu mỗi lần; `UseHttpsRedirection` còn trong container chỉ có HTTP; cổng DB và RabbitMQ mở ra máy (chỉ phù hợp demo)
 
-**Cần xác nhận**
-- Đường dẫn Swagger khớp với README; Swagger hiện trong bản chạy bằng Compose
-- `.env.example`: `POSTGRES_USER=app`
-- `docs/postman/` (collection Postman); repo đã công khai, có mô tả và topic
 
 ## 11. Module tuỳ chọn (khi có JD đòi hỏi)
 Pub/Sub thật (queue thứ hai ghi `AuditLog`), Chain of Responsibility (tách `GlobalExceptionHandler`), Redis (Idempotency-Key, giới hạn tốc độ đăng nhập), API tích hợp Dynamics bằng `ServiceClient` (cần biết CRM online hay on-premises), giao diện Next.js nhỏ, demo Kafka.

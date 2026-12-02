@@ -24,11 +24,13 @@ public class OrderService
     private readonly IAppDbContext _db;
     private readonly PricingService _pricing;
     private ILogger<OrderService> _logger;
-    public OrderService(IAppDbContext db, PricingService pricing, ILogger<OrderService> logger)
+    private readonly IReadCache _cache;
+    public OrderService(IAppDbContext db, PricingService pricing, ILogger<OrderService> logger, IReadCache cache)
     {
         _db = db;
         _pricing = pricing;
         _logger = logger;
+        _cache = cache;
     }
 
     public async Task<OrderDto> CreateAsync(Guid customerId, IReadOnlyList<OrderLine> lines, string? voucherCode, CancellationToken ct)
@@ -86,6 +88,7 @@ public class OrderService
             JsonSerializer.Serialize(created)));
         await _db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+        await _cache.InvalidateAsync("reports", CancellationToken.None);
         _logger.LogInformation(
             "Order {OrderId} created for customer {CustomerId}: {ItemCount} items, subtotal {Subtotal}, discount {Discount}",
             order.Id, customerId, merged.Count, order.Subtotal, order.DiscountAmount);
@@ -146,6 +149,7 @@ public class OrderService
         }
 
         await tx.CommitAsync(ct);
+        await _cache.InvalidateAsync("reports", CancellationToken.None);
         return await GetAsync(id, ct);
     }
     public async Task<PageResult<OrderSummaryDto>> ListAsync(OrderListQuery q, CancellationToken ct)

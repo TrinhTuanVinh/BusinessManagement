@@ -12,6 +12,8 @@ using BusinessManagement.Application.Abstractions;
 using BusinessManagement.Application.Auth;
 using BusinessManagement.Application.Messaging;
 using BusinessManagement.Infrastructure.Messaging;
+using StackExchange.Redis;
+using BusinessManagement.Infrastructure.Redis;
 
 namespace BusinessManagement.Infrastructure;
 
@@ -43,6 +45,27 @@ public static class DependencyInjection
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         return services;
     }
+    public static IServiceCollection AddRedisIfEnabled(this IServiceCollection services, IConfiguration configuration)
+    {
+        if (!configuration.GetValue<bool>("Redis:Enabled"))
+        {
+            services.AddSingleton<IReadCache, NoopReadCache>();
+            services.AddSingleton<IRateLimiter, AlwaysAllowRateLimiter>();
+            return services;
+        }
+
+        var connectionString = configuration["Redis:ConnectionString"];
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("Redis is enabled but 'Redis:ConnectionString' is missing. " +
+                "Set it with user-secrets or the environment variable Redis__ConnectionString.");
+
+        var options = ConfigurationOptions.Parse(connectionString);
+        options.AbortOnConnectFail = false;
+        services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(options));
+        services.AddSingleton<IReadCache, RedisReadCache>();
+        services.AddSingleton<IRateLimiter, RedisRateLimiter>();
+        return services;
+    }
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var merchantAccount = configuration["Payments:Bank:MerchantAccount"];
@@ -70,7 +93,7 @@ public static class DependencyInjection
             sp.GetRequiredService<ILogger<LoggingPaymentMethod>>()
         ));
         services.AddSingleton<IPaymentMethod, CashMethod>();
-
+        services.AddRedisIfEnabled(configuration);
         services.AddSingleton<INotifier, ConsoleNotify>();
         services.AddSingleton<IOrderLog, SaveLog>();
 

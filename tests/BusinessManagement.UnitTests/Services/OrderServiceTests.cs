@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using BusinessManagement.Application.Abstractions;
 using BusinessManagement.Application.Checkout.Discount;
 using BusinessManagement.Application.Checkout.Pricing;
 using BusinessManagement.Application.Common;
@@ -13,16 +14,32 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+
+
+public sealed class RecordingReadCache : IReadCache
+{
+    private readonly List<string> _invalidated = new();
+    public IReadOnlyList<string> InvalidatedAreas { get { lock (_invalidated) return _invalidated.ToArray(); } }
+
+    public Task<T> GetOrCreateAsync<T>(string area, string key, TimeSpan ttl,
+        Func<CancellationToken, Task<T>> factory, CancellationToken ct) => factory(ct);
+
+    public Task InvalidateAsync(string area, CancellationToken ct)
+    {
+        lock (_invalidated) _invalidated.Add(area);
+        return Task.CompletedTask;
+    }
+}
 [Collection("postgres")]
 public class OrderServiceTests(PostgresFixture fixture)
 {
     private static readonly CancellationToken Ct = CancellationToken.None;
-    private static OrderService NewSut(AppDbContext db, ILogger<OrderService>? logger = null, IEventBus? events = null)
+    private static OrderService NewSut(AppDbContext db, ILogger<OrderService>? logger = null, IEventBus? events = null, IReadCache? cache = null)
         => new(db,
                new PricingService(
                    new DiscountCalculator(Array.Empty<IDiscountStrategy>()),
                    new InMemoryVoucherFactory()),
-               logger ?? NullLogger<OrderService>.Instance);
+               logger ?? NullLogger<OrderService>.Instance, cache ?? new RecordingReadCache());
     private async Task<(Guid CustomerId, Guid[] Products)> SeedAsync(params int[] stocks)
     {
         var customer = new Customer("Buyer", $"{Guid.NewGuid():N}@test.com");

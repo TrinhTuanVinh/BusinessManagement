@@ -10,6 +10,7 @@ and an idempotent consumer.
 - Orders reserve stock with an atomic conditional UPDATE inside one transaction; 10 parallel requests for 5 units create exactly 5 orders (integration test).
 - Transactional outbox + relay (`FOR UPDATE SKIP LOCKED`, exponential backoff); idempotent consumer, retry queue and dead-letter queue.
 - Query-count tests prevent N+1; index choices verified with EXPLAIN ANALYZE (24 ms to under 1 ms on 100k orders).
+- Redis-backed login rate limiting (atomic Lua script) and cache-aside with version-based invalidation; Redis is optional and fails open, so an outage degrades protection and speed instead of taking the API down.
 - 200+ tests against real PostgreSQL and RabbitMQ (Testcontainers).
 
 ## Architecture
@@ -68,19 +69,20 @@ sequenceDiagram
 ```
 
 ## Tech stack
-.NET 10 (LTS), ASP.NET Core, EF Core 10, PostgreSQL 18, RabbitMQ 4, xUnit + Testcontainers, Docker Compose, GitHub Actions
+.NET 10 (LTS), ASP.NET Core, EF Core 10, PostgreSQL 18, RabbitMQ 4, Redis 7, xUnit + Testcontainers, Docker Compose, GitHub Actions
 
 ## Quick start
 Requires Docker.
 
 ```bash
 cp .env.example .env          # PowerShell: Copy-Item .env.example .env
-# edit .env: set POSTGRES_PASSWORD, RABBITMQ_PASSWORD (letters and digits only) and JWT_KEY (at least 32 characters)
+# edit .env: set POSTGRES_PASSWORD, RABBITMQ_PASSWORD, REDIS_PASSWORD (letters and digits only) and JWT_KEY (at least 32 characters)
 docker compose up -d --build
 ```
 - API: http://localhost:8080 (health check: `/health`)
 - API docs (Swagger UI): http://localhost:8080/swagger
 - RabbitMQ management UI: http://localhost:15672 (user and password from `.env`)
+- Redis: localhost:6380 (password from `.env`; optional, the API keeps working without it)
 
 Compose refuses to start if a required value is missing. To reset all data: `docker compose down -v`.
 
@@ -122,6 +124,17 @@ curl -s -X POST $BASE/api/orders -H "Authorization: Bearer $TOKEN" -H "Content-T
 See the event flow: `docker compose logs worker` shows `Notification created for order ...` shortly after step 3,
 and the queue `bm.orders.created` in the RabbitMQ UI stays empty because the consumer acknowledges each message.
 
+### Rate limiting
+Logins are limited per account and per IP address (5 attempts per account and 30 per IP, per minute). The sixth failed attempt in a minute returns `429 Too Many Requests` with a `Retry-After` header:
+```bash
+for i in 1 2 3 4 5 6; do
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST $BASE/api/auth/login -H "Content-Type: application/json" \
+    -d '{"email":"me@example.com","password":"wrong-password"}'
+done
+# 401 401 401 401 401 429
+```
+The counters live in Redis, so they are shared by every API instance. If Redis is down the limiter allows the request and logs a warning.
+
 ### Roles
 Registration always creates a `Staff` user. Admin-only endpoints (deleting a product, `GET /api/reports/top-customers`)
 return `403` for Staff. There is no endpoint to promote a user on purpose; use SQL, then log in again to get a new token:
@@ -140,10 +153,13 @@ Highlights: parallel stock reservation, parallel duplicate-message handling, que
 
 ## Development without the API container
 ```bash
-docker compose up -d db rabbitmq
+docker compose up -d db rabbitmq redis
 dotnet user-secrets set "ConnectionStrings:Default" "<connection string for localhost:5434>" --project src/BusinessManagement.Api
 dotnet user-secrets set "Jwt:Key" "<at least 32 characters>" --project src/BusinessManagement.Api
 dotnet user-secrets set "Payments:Bank:MerchantAccount" "<any fake value>" --project src/BusinessManagement.Api
+# optional: without these two settings Redis is disabled and a no-op cache and rate limiter are used
+dotnet user-secrets set "Redis:Enabled" "true" --project src/BusinessManagement.Api
+dotnet user-secrets set "Redis:ConnectionString" "localhost:6380,password=<REDIS_PASSWORD>,abortConnect=false,connectTimeout=1000,syncTimeout=500,asyncTimeout=500" --project src/BusinessManagement.Api
 dotnet tool restore
 dotnet ef database update --project src/BusinessManagement.Infrastructure --startup-project src/BusinessManagement.Api
 dotnet run --project src/BusinessManagement.Api
@@ -156,6 +172,7 @@ dotnet run --project src/BusinessManagement.Worker      # needs the ConnectionSt
 - **Transactional outbox instead of publishing after commit.** Writing the database and the broker is not atomic; the event is stored with the order and a relay publishes it with backoff.
 - **At-least-once delivery plus an idempotent consumer.** A `ProcessedMessages` row is written in the same transaction as the effect; a unique index settles races between consumers.
 - **RabbitMQ rather than Kafka.** The work is a per-message queue that needs acknowledgements, retry and a dead-letter queue, with a single consumer. Kafka would fit better with several independent consumers or replay.
+- **Redis is an optimisation, never the source of truth.** Rate limiting uses one Lua script so the increment and the expiry are atomic under concurrency. The cache uses cache-aside with a short TTL and version-based invalidation (a write bumps the version of an area; old keys simply expire). Timeouts are short and every failure is logged and ignored. Idempotency markers stay in PostgreSQL because they must commit in the same transaction as the change.
 - **Layered architecture with dependencies pointing inward** (Domain, Application, Infrastructure, Api). One deliberate compromise: the application layer references EF Core.
 - **Strategy and Factory for discount and voucher rules.** The payment adapter and decorator exist with tests but are not wired into the order flow yet.
 - **JWT with role claims and a secure-by-default fallback policy;** login errors are identical for a wrong email and a wrong password.
@@ -168,7 +185,8 @@ More detail and the lessons learned are in `PROJECT_STATUS.md`.
 - No payments or order confirmation yet; pending orders hold stock indefinitely (a job to expire them is missing).
 - No `Idempotency-Key` on `POST /api/orders`: retrying a request creates another order.
 - Any signed-in user can view and cancel any order (orders are not tied to their creator).
-- JWTs cannot be revoked before they expire; there is no rate limiting, password change or user management; `401` and `403` have empty bodies.
+- JWTs cannot be revoked before they expire; only login is rate limited; there is no password change or user management; `401` and `403` have empty bodies.
+- Behind a reverse proxy the per-IP login limit needs forwarded headers configured, otherwise every client looks like the proxy; the cache has no stampede protection yet.
 - `OutboxMessages` and `ProcessedMessages` grow without bound (a cleanup job is missing), and the relay holds a transaction while publishing a batch.
 - Applying migrations at startup (enabled in Compose) is not safe with several API instances; production would run them as a separate job.
 - `PUT` is last-write-wins; sorting by name depends on the PostgreSQL collation; `LIKE '%x%'` search cannot use an index.

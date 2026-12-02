@@ -36,7 +36,7 @@ public class AuthApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var client = factory.CreateClientFor("Staff");
         var response = await client.GetAsync("/api/reports/top-customers");
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]

@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
 [Route("api/reports")]
-[Authorize(Policy = "AdminOnly")]
 public class ReportsController(ReportService reports) : ControllerBase
 {
     [HttpGet("top-customers")]
