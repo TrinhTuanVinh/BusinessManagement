@@ -6,6 +6,7 @@ using BusinessManagement.Infrastructure;
 using BusinessManagement.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -41,6 +42,10 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("AdminOnly", p => p.RequireRole("Admin"));
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<AppDbContext>(
+        "database",
+        tags: new[] { "ready" });
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(options =>
@@ -80,7 +85,7 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
 });
-builder.Services.AddHealthChecks();
+
 var app = builder.Build();
 var openApiEnabled = builder.Configuration.GetValue<bool>(
     "OpenApi:Enabled",
@@ -104,7 +109,10 @@ if (openApiEnabled)
 app.UseMiddleware<RequestIdMiddleware>();
 app.UseExceptionHandler();
 // Configure the HTTP request pipeline.
-app.MapHealthChecks("/health").AllowAnonymous();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = r => r.Tags.Contains("ready") }).AllowAnonymous();
+app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();  
 
 app.UseHttpsRedirection();
 app.UseAuthentication();

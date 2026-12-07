@@ -45,6 +45,7 @@ services:
       Jwt__Audience: "BusinessManagement.Clients"
       Jwt__Key: "${JWT_KEY:?Set JWT_KEY in .env}"
       Database__MigrateOnStartup: "true"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       Redis__Enabled: "true"
       Redis__ConnectionString: "localhost:6380,password=${REDIS_PASSWORD},abortConnect=false,connectTimeout=1000,syncTimeout=500,asyncTimeout=500"
     ports:
@@ -53,7 +54,7 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 10s
       timeout: 5s
       retries: 10
