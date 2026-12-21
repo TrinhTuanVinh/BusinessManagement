@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bm-config
+  namespace: bm
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+  OpenApi__Enabled: "true"
+  Database__MigrateOnStartup: "false"
+  Payments__Bank__MerchantAccount: "0000000000"
+  Jwt__Issuer: "BusinessManagement.Api"
+  Jwt__Audience: "BusinessManagement.Clients"
+  Redis__Enabled: "true"

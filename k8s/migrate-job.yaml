@@ -1,0 +1,21 @@
+apiVersion: batch/v1
+kind: Job
+metadata: { name: bm-migrate, namespace: bm }
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: bm-migrate:0.1.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: bm-secrets, key: POSTGRES_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: bm-secrets, key: POSTGRES_PASSWORD } }
+          args:
+            - "--connection"
+            - "Host=db;Port=5432;Database=businessmanagement;Username=$(POSTGRES_USER);Password=$(POSTGRES_PASSWORD)"

@@ -28,3 +28,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -f src/BusinessManagement.Api/Dockerfile -t bm-api .
       - run: docker build -f src/BusinessManagement.Worker/Dockerfile -t bm-worker .
+      - run: docker build -f src/BusinessManagement.Infrastructure/Dockerfile -t bm-migrate .
