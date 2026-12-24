@@ -47,7 +47,7 @@ services:
       Database__MigrateOnStartup: "true"
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       Redis__Enabled: "true"
-      Redis__ConnectionString: "localhost:6380,password=${REDIS_PASSWORD},abortConnect=false,connectTimeout=1000,syncTimeout=500,asyncTimeout=500"
+      redis:6379
     ports:
       - "8080:8080"
     depends_on:

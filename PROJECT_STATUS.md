@@ -247,3 +247,23 @@ dotnet test --blame-hang-timeout 3m     # nếu nghi test treo
 
 ## 11. Module tuỳ chọn (khi có JD đòi hỏi)
 Pub/Sub thật (queue thứ hai ghi `AuditLog`), Chain of Responsibility (tách `GlobalExceptionHandler`), Redis (Idempotency-Key, giới hạn tốc độ đăng nhập), API tích hợp Dynamics bằng `ServiceClient` (cần biết CRM online hay on-premises), giao diện Next.js nhỏ, demo Kafka.
+
+## Ngày 25: HPA và thí nghiệm sự cố (cụm kind cục bộ)
+
+**Đã thêm:** `k8s/metrics-server.yaml` (v0.9.1), `k8s/hpa.yaml` (CPU 60% của request 100m, 2–5 pod), `scripts/load.js` (k6), `preStop.sleep: 10s` cho Api, image `bm-api:0.1.1`. Bỏ `replicas` khỏi `api.yaml`.
+
+| Thí nghiệm | Kết quả quan sát |
+|---|---|
+| HPA dưới tải | Tăng 2 → 3 → 5, hết tải giảm 5 → 3 → 2 |
+| Worker: 500 sự kiện chờ trong outbox, bật 2 Worker rồi force delete 1 pod | Orders = Notifications = 501, DLQ = 0 |
+| Tắt PostgreSQL | live 200, ready 503, Api 0/1 nhưng không restart; bật lại thì Ready sau vài giây |
+| Rollout restart, chưa có preStop (20 VU, 2 phút) | 114 / 36.215 request lỗi (0,31%) |
+| Rollout restart, có preStop 10 s | 0 / 43.094 request lỗi |
+| Đối chứng, không rollout | 0 / 43.284 request lỗi |
+
+**Giới hạn:** chưa chứng minh được việc giao lại tin chưa ack (không rõ pod bị xoá có đang giữ tin không). Tải chỉ gọi health endpoint, không đại diện cho tải nghiệp vụ. Mỗi phép đo chạy một lần.
+
+**Bài học:**
+- Pod đang tắt vẫn có thể nhận request mới trong lúc chờ gỡ khỏi Service; `preStop` sleep lấp khoảng trống đó.
+- Readiness hỏng thì pod bị gỡ khỏi Service, không bị restart.
+- Đo có đối chứng: lần đo đầu qua `host.docker.internal` bị timeout nên không kết luận được.

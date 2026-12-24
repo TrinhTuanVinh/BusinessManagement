@@ -206,3 +206,40 @@ scripts/                               seed-dev.sql: sample data for a developme
 docker-compose.yml                     PostgreSQL, RabbitMQ, API and worker
 .github/workflows/ci.yml               build and test on every push
 ```
+
+## Kubernetes (local, kind)
+
+Requirements: Docker Desktop, kind, kubectl, and a `.env` file (see `.env.example`). Commands are for PowerShell, run from the repository root.
+
+```powershell
+kind create cluster --name bm --config k8s/kind-config.yaml
+
+docker build -t bm-api:0.1.1 -f src/BusinessManagement.Api/Dockerfile .
+docker build -t bm-worker:0.1.0 -f src/BusinessManagement.Worker/Dockerfile .
+docker build -t bm-migrate:0.1.0 -f src/BusinessManagement.Infrastructure/Dockerfile .
+kind load docker-image bm-api:0.1.1 bm-worker:0.1.0 bm-migrate:0.1.0 --name bm
+
+kubectl apply -f k8s/00-namespace.yaml -f k8s/config.yaml
+kubectl create secret generic bm-secrets -n bm --from-env-file=.env
+
+kubectl apply -f k8s/postgres.yaml -f k8s/rabbitmq.yaml -f k8s/redis.yaml
+kubectl rollout status statefulset/db -n bm
+kubectl rollout status statefulset/rabbitmq -n bm
+kubectl rollout status deploy/redis -n bm
+
+kubectl apply -f k8s/migrate-job.yaml
+kubectl wait --for=condition=complete job --all -n bm --timeout=180s
+
+kubectl apply -f k8s/api.yaml -f k8s/worker.yaml
+kubectl apply -f k8s/metrics-server.yaml -f k8s/hpa.yaml
+kubectl rollout status deploy/api -n bm
+curl.exe -i http://localhost:18080/health/ready
+```
+
+`k8s/metrics-server.yaml` is metrics-server v0.9.1 with `--kubelet-insecure-tls`. Use that flag for local testing only.
+
+### Load test
+
+```powershell
+docker run --rm --network kind -e BASE_URL=http://bm-control-plane:30080 -e URL_PATH=/health/ready -e DURATION=2m -v "${PWD}/scripts:/scripts" grafana/k6 run --quiet /scripts/load.js
+```
