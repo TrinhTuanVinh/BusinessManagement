@@ -47,7 +47,7 @@ services:
       Database__MigrateOnStartup: "true"
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       Redis__Enabled: "true"
-      redis:6379
+      Redis__ConnectionString: "redis:6379,password=${REDIS_PASSWORD},abortConnect=false,connectTimeout=1000,syncTimeout=500,asyncTimeout=500"
     ports:
       - "8080:8080"
     depends_on:
@@ -90,7 +90,17 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-    
+  web:
+    build: ./bm-web
+    container_name: bm-web
+    environment:
+      API_BASE_URL: "http://api:8080"
+      COOKIE_SECURE: "false"
+    ports:
+      - "3001:3000"
+    depends_on:
+      api:
+        condition: service_healthy
 volumes:
   bm-pgdata:
   bm-rabbitdata:
