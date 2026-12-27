@@ -1,11 +1,10 @@
 import { api } from "@/lib/api/client";
-import type { CreateSalesOrderInput, OrderListResponse, SalesOrder } from "../types";
+import { toQueryString } from "@/lib/api/pagination";
+import type { CreateSalesOrderInput, OrderListParams, OrderListResponse, SalesOrder } from "../types";
 
 export const salesOrderApi = {
-  list: async () => {
-    const response = await api.get<OrderListResponse>("/orders");
-    return response.items ?? [];
-  },
-  get: (id: number) => api.get<SalesOrder>(`/orders/${id}`),
+  list: (p: OrderListParams) => api.get<OrderListResponse>(`/orders?${toQueryString({ ...p })}`),
+  get: (id: string) => api.get<SalesOrder>(`/orders/${id}`),
   create: (v: CreateSalesOrderInput) => api.post<SalesOrder>("/orders", v),
+  cancel: (id: string) => api.post<SalesOrder>(`/orders/${id}/cancel`),
 };

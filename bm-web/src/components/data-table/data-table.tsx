@@ -49,6 +49,8 @@ interface DataTableProps<TData> {
   pageSize?: number;
   /** Có prop này = chế độ server. Không có = tự phân trang/sắp xếp/lọc ở client như cũ. */
   server?: ServerTableProps;
+  /** Ẩn ô tìm kiếm khi API không hỗ trợ */
+  hideSearch?: boolean;
 }
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -63,6 +65,7 @@ export function DataTable<TData>({
   emptyMessage,
   pageSize = 10,
   server,
+  hideSearch,
 }: DataTableProps<TData>) {
   const t = useTranslations("common");
 
@@ -126,7 +129,7 @@ export function DataTable<TData>({
   return (
     <div className={cn("rounded-lg border bg-card transition-opacity", isFetching && !isLoading && "opacity-60")} aria-busy={isFetching}>
       <div className="flex flex-wrap items-center gap-2 border-b p-3">
-        <div className="relative w-full max-w-xs">
+        <div className={cn("relative w-full max-w-xs", hideSearch && "hidden")}>
           <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
           <Input
             value={server ? searchText : localFilter}

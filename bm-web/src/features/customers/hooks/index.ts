@@ -42,3 +42,11 @@ export function useUpdateCustomer() {
     onSuccess: () => qc.invalidateQueries({ queryKey: customerKeys.all }),
   });
 }
+
+export function useSetCustomerActive() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) => customerApi.setActive(id, active),
+    onSuccess: () => qc.invalidateQueries({ queryKey: customerKeys.all }),
+  });
+}

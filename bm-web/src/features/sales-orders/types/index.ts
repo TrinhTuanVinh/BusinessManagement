@@ -1,28 +1,40 @@
-export interface SalesOrderItem {
-  id: number;
-  salesOrderId: number;
-  productId: number;
-  quantity: number;
-  unitPrice: string; // decimal -> string
-  subTotal: string;
+import type { PagedResponse } from "@/lib/api/pagination";
+
+export type OrderStatus = "Pending" | "Confirmed" | "Cancelled";
+
+export interface OrderSummary {
+  id: string;
+  customerId: string;
+  status: OrderStatus;
+  total: number;
+  itemCount: number;
+  createdAt: string;
 }
 
 export interface SalesOrder {
-  id: number;
+  id: string;
   customerId: string;
-  status: string; // 'pending' | ... (cột VARCHAR(20), chưa ràng buộc)
-  total: string;
+  status: OrderStatus;
+  subtotal: number;
+  discount: number;
+  voucherCode: string | null;
+  total: number;
   createdAt: string;
-  updatedAt: string;
-  items: SalesOrderItem[] | null;
+  updatedAt: string | null;
+  items: { productId: string; quantity: number; unitPrice: number; lineTotal: number }[];
 }
 
 export interface CreateSalesOrderInput {
-  customerId: number;
-  items: { productId: number; quantity: number }[];
+  customerId: string;
+  items: { productId: string; quantity: number }[];
+  voucherCode?: string;
 }
 
-
-export interface OrderListResponse {
-  items: SalesOrder[];
+export interface OrderListParams {
+  page: number;
+  pageSize: number;
+  status?: OrderStatus;
+  sort?: string;
 }
+
+export type OrderListResponse = PagedResponse<OrderSummary>;

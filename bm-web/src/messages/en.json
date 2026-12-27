@@ -2,8 +2,7 @@
   "app": {
     "name": "Business Manager",
     "tagline": "Stock, orders and receivables in one place.",
-    "taglineDesc": "Track inventory, create sales orders, issue invoices and record payments quickly.",
-    "demoBanner": "Demo mode — data is simulated, kept in server memory and reset on restart."
+    "taglineDesc": "Track inventory, create sales orders, issue invoices and record payments quickly."
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -24,7 +23,8 @@
       "sales": "Sales",
       "purchasing": "Purchasing & stock",
       "finance": "Finance",
-      "system": "System"
+      "system": "System",
+      "catalog": "Catalog"
     },
     "pos": "Point of sale"
   },
@@ -49,8 +49,8 @@
     "generic": "Something went wrong",
     "notFound": "This page doesn't exist",
     "backHome": "Back to dashboard",
-    "notImplementedTitle": "Not supported by the API yet",
-    "notImplementedDesc": "The Go backend doesn't expose an endpoint for this section yet. Enable NEXT_PUBLIC_DEMO_MODE and sign in with sample data to preview the UI."
+    "notImplementedTitle": "Not found",
+    "notImplementedDesc": "The data was not found, or the API does not support this yet."
   },
   "validation": {
     "required": "This field is required",
@@ -76,7 +76,8 @@
     "completed": "Completed",
     "cancelled": "Cancelled",
     "draft": "Draft",
-    "received": "Received"
+    "received": "Received",
+    "confirmed": "Confirmed"
   },
   "auth": {
     "logout": "Sign out",
@@ -94,15 +95,13 @@
     "registerTitle": "Create an account",
     "registerDesc": "Fill in your details to get started.",
     "name": "Full name",
-    "passwordHint": "6 to 24 characters",
+    "passwordHint": "10 to 128 characters",
     "confirmPassword": "Confirm password",
     "registerSuccess": "Registered. You can sign in now",
     "emailExists": "This email is already in use",
     "registerFailed": "Registration failed, please try again",
     "haveAccount": "Already have an account?",
-    "or": "or",
-    "demoLogin": "Continue with demo data",
-    "demoHint": "No account needed. Simulated data to preview the UI."
+    "or": "or"
   },
   "products": {
     "title": "Products",
@@ -134,7 +133,15 @@
     "chooseFile": "Choose file",
     "importDone": "{success} succeeded, {failed} failed",
     "importAllFailed": "Every row failed (duplicate SKU or invalid data)",
-    "importParseError": "Couldn't read the data. Check the CSV/JSON format."
+    "importParseError": "Couldn't read the data. Check the CSV/JSON format.",
+    "editTitle": "Edit product",
+    "editDesc": "Stock cannot be changed here.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Click again to delete",
+    "updated": "Updated",
+    "deleted": "Deleted",
+    "category": "Category"
   },
   "customers": {
     "title": "Customers",
@@ -159,7 +166,12 @@
       "vip": "VIP",
       "regular": "Regular",
       "wholesale": "Wholesale"
-    }
+    },
+    "state": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate"
   },
   "orders": {
     "title": "Sales orders",
@@ -198,7 +210,10 @@
     "invoiceExists": "This order already has an invoice",
     "summary": "Summary",
     "editInPos": "Edit in POS",
-    "openPos": "Open POS"
+    "openPos": "Open POS",
+    "discount": "Discount",
+    "cancelOrder": "Cancel order",
+    "cancelled": "Order cancelled"
   },
   "invoices": {
     "title": "Invoices",
@@ -259,7 +274,7 @@
     "lowStock": "Low-stock products",
     "customers": "Customers",
     "lowStockTitle": "Needs restocking",
-    "lowStockDesc": "Stock at or below the minimum level.",
+    "lowStockDesc": "Products with 5 or fewer left",
     "allGood": "Stock levels look fine.",
     "noAccess": "You don't have access to this section.",
     "recentOrders": "Recent orders",
@@ -479,6 +494,10 @@
     "paidDesc": "Order #{order} · Invoice #{invoice}",
     "viewInvoice": "View invoice",
     "newSale": "New order",
-    "partialFail": "Order #{id} was created but the payment wasn't recorded. Finish it on the next screen."
+    "partialFail": "Order #{id} was created but the payment wasn't recorded. Finish it on the next screen.",
+    "voucher": "Voucher code (optional)",
+    "subtotal": "Subtotal",
+    "createOrder": "Create order",
+    "orderCreated": "Order created"
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { productApi } from "../api";
-import { ProductListParams } from "../types";
+import type { ProductListParams, ProductUpdateInput } from "../types";
 
 export const productKeys = {
   all: ["products"] as const,
@@ -17,34 +17,11 @@ export const useProducts = () =>
 export const useProductsPage = (p: ProductListParams) =>
   useQuery({ queryKey: productKeys.list(p), queryFn: () => productApi.list(p), placeholderData: keepPreviousData });
 
-export function useCreateProduct() {
+function useProductMutation<T>(mutationFn: (v: T) => Promise<unknown>) {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: productApi.create,
-    onSuccess: () => qc.invalidateQueries({ queryKey: productKeys.all }),
-  });
+  return useMutation({ mutationFn, onSuccess: () => qc.invalidateQueries({ queryKey: productKeys.all }) });
 }
-
-export function useSellProduct() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, qty }: { id: number; qty: number }) => productApi.sell(id, qty),
-    onSuccess: () => qc.invalidateQueries({ queryKey: productKeys.all }),
-  });
-}
-
-export function useIncreaseStock() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, qty }: { id: number; qty: number }) => productApi.increaseStock(id, qty),
-    onSuccess: () => qc.invalidateQueries({ queryKey: productKeys.all }),
-  });
-}
-
-export function useImportProducts() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: productApi.import,
-    onSettled: () => qc.invalidateQueries({ queryKey: productKeys.all }),
-  });
-}
+export const useCreateProduct = () => useProductMutation(productApi.create);
+export const useUpdateProduct = () =>
+  useProductMutation(({ id, values }: { id: string; values: ProductUpdateInput }) => productApi.update(id, values));
+export const useDeleteProduct = () => useProductMutation(productApi.remove);

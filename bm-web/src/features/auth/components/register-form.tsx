@@ -20,7 +20,7 @@ export function RegisterForm() {
 
   const { register, handleSubmit, formState } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema(tv)),
-    defaultValues: { name: "", email: "", password: "", confirm: "" },
+    defaultValues: { email: "", password: "", confirm: "" },
   });
 
   const mutation = useMutation({
@@ -45,9 +45,6 @@ export function RegisterForm() {
       <p className="mt-1 text-sm text-muted-foreground">{t("registerDesc")}</p>
 
       <form onSubmit={handleSubmit((v) => mutation.mutate(v))} className="mt-6 grid gap-4" noValidate>
-        <FormField label={t("name")} htmlFor="name" error={e.name?.message}>
-          <Input id="name" autoComplete="name" aria-invalid={!!e.name} {...register("name")} />
-        </FormField>
         <FormField label={t("email")} htmlFor="email" error={e.email?.message}>
           <Input id="email" type="email" autoComplete="email" aria-invalid={!!e.email} {...register("email")} />
         </FormField>

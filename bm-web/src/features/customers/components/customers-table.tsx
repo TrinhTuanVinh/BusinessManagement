@@ -2,13 +2,15 @@
 import * as React from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { useTranslations } from "next-intl";
-import { Pencil } from "lucide-react";
+import { Pencil, Power } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { useApiErrorToast } from "@/lib/use-api-error";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table/data-table";
 import { ErrorState } from "@/components/layout/error-state";
 import { paramToSorting, sortingToParam, type SortMap } from "@/lib/api/pagination";
 import { usePageParams } from "@/lib/use-page-params";
-import { useCustomersPage } from "../hooks";
+import { useCustomersPage, useSetCustomerActive } from "../hooks";
 import type { Customer } from "../types";
 import { CustomerFormDialog } from "./customer-form-dialog";
 import { useServerTable } from "@/lib/use-server-table";
@@ -20,6 +22,8 @@ export function CustomersTable() {
   const t = useTranslations("customers");
   const { query, serverProps } = useServerTable(SORT_MAP);
   const { data, isLoading, isFetching, error, refetch } = useCustomersPage(query);
+  const { mutate: setActive } = useSetCustomerActive();
+  const onError = useApiErrorToast();
   const [editing, setEditing] = React.useState<Customer | null>(null);
 
   const columns = React.useMemo<ColumnDef<Customer>[]>(
@@ -34,6 +38,12 @@ export function CustomersTable() {
         cell: ({ row }) => <span className="line-clamp-1 max-w-56">{row.original.address || "—"}</span>,
       },
       {
+        accessorKey: "isActive",
+        header: t("state"),
+        enableSorting: false,
+        cell: ({ row }) => <Badge variant={row.original.isActive ? "success" : "default"}>{t(row.original.isActive ? "active" : "inactive")}</Badge>,
+      },
+      {
         id: "actions",
         header: () => <span className="sr-only">{t("actions")}</span>,
         enableSorting: false,
@@ -43,11 +53,15 @@ export function CustomersTable() {
               <Pencil />
               {t("edit")}
             </Button>
+            <Button variant="ghost" size="sm" onClick={() => setActive({ id: row.original.id, active: !row.original.isActive }, { onError })}>
+              <Power />
+              {t(row.original.isActive ? "deactivate" : "activate")}
+            </Button>
           </div>
         ),
       },
     ],
-    [t],
+    [t, setActive, onError],
   );
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;

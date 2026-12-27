@@ -2,20 +2,18 @@
 import * as React from "react";
 import { ColumnDef } from "@tanstack/react-table";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowDownToLine, ShoppingCart } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table/data-table";
 import { ErrorState } from "@/components/layout/error-state";
 import type { SortMap } from "@/lib/api/pagination";
 import { formatMoney } from "@/lib/format";
 import { useServerTable } from "@/lib/use-server-table";
-import { useProductsPage } from "../hooks";
+import { useApiErrorToast } from "@/lib/use-api-error";
+import { toast } from "sonner";
+import { useDeleteProduct, useProductsPage } from "../hooks";
 import type { Product } from "../types";
-import { ImportDialog } from "./import-dialog";
 import { ProductFormDialog } from "./product-form-dialog";
-import { StockDialog } from "./stock-dialog";
-
-type StockMode = React.ComponentProps<typeof StockDialog>["mode"];
 
 const SORT_MAP: SortMap = { name: "name", price: "price", stock: "stock" };
 
@@ -24,7 +22,11 @@ export function ProductsTable() {
   const locale = useLocale();
   const { query, serverProps } = useServerTable(SORT_MAP);
   const { data, isLoading, isFetching, error, refetch } = useProductsPage(query);
-  const [target, setTarget] = React.useState<{ product: Product; mode: StockMode } | null>(null);
+  const [editing, setEditing] = React.useState<Product | null>(null);
+  // Bấm lần một để chọn, lần hai mới xoá
+  const [confirmId, setConfirmId] = React.useState<string | null>(null);
+  const { mutate: remove } = useDeleteProduct();
+  const onError = useApiErrorToast();
 
   const columns = React.useMemo<ColumnDef<Product>[]>(
     () => [
@@ -38,19 +40,27 @@ export function ProductsTable() {
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex justify-end gap-1">
-            <Button variant="ghost" size="sm" onClick={() => setTarget({ product: row.original, mode: "increase" })}>
-              <ArrowDownToLine />
-              {t("increase")}
+            <Button variant="ghost" size="sm" onClick={() => setEditing(row.original)}>
+              <Pencil />
+              {t("edit")}
             </Button>
-            <Button variant="ghost" size="sm" disabled={row.original.stock === 0} onClick={() => setTarget({ product: row.original, mode: "sell" })}>
-              <ShoppingCart />
-              {t("sell")}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (confirmId !== row.original.id) return setConfirmId(row.original.id);
+                setConfirmId(null);
+                remove(row.original.id, { onSuccess: () => toast.success(t("deleted")), onError });
+              }}
+            >
+              <Trash2 />
+              {confirmId === row.original.id ? t("confirmDelete") : t("delete")}
             </Button>
           </div>
         ),
       },
     ],
-    [t, locale],
+    [t, locale, confirmId, remove, onError],
   );
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
@@ -65,14 +75,9 @@ export function ProductsTable() {
         searchPlaceholder={t("search")}
         emptyMessage={t("empty")}
         server={serverProps(data)}
-        toolbar={
-          <>
-            <ImportDialog />
-            <ProductFormDialog />
-          </>
-        }
+        toolbar={<ProductFormDialog />}
       />
-      <StockDialog key={`${target?.product.id}-${target?.mode}`} product={target?.product ?? null} mode={target?.mode ?? "sell"} onClose={() => setTarget(null)} />
+      {editing && <ProductFormDialog key={editing.id} product={editing} onClose={() => setEditing(null)} />}
     </>
   );
 }

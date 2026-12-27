@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ScanBarcode, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,13 +13,11 @@ export function ProductPicker({
   products,
   inCart,
   isLoading,
-  disabled,
   onAdd,
 }: {
   products: Product[];
-  inCart: Map<number, number>;
+  inCart: Map<string, number>;
   isLoading: boolean;
-  disabled: boolean;
   onAdd: (p: Product) => void;
 }) {
   const t = useTranslations("pos");
@@ -29,16 +27,16 @@ export function ProductPicker({
 
   const filtered = React.useMemo(() => {
     const s = q.trim().toLowerCase();
-    return s ? products.filter((p) => p.name.toLowerCase().includes(s) || p.sku.toLowerCase().includes(s)) : products;
+    return s ? products.filter((p) => p.name.toLowerCase().includes(s) || p.category.toLowerCase().includes(s)) : products;
   }, [products, q]);
 
-  const remaining = (p: Product) => p.stock_qty - (inCart.get(p.id) ?? 0);
+  const remaining = (p: Product) => p.stock - (inCart.get(p.id) ?? 0);
 
-  // Máy quét mã vạch gõ SKU rồi Enter: thêm đúng sản phẩm (hoặc kết quả duy nhất)
+  // Enter: thêm khi chỉ còn đúng một kết quả
   const onEnter = () => {
     const s = q.trim().toLowerCase();
     if (!s) return;
-    const exact = products.find((p) => p.sku.toLowerCase() === s) ?? (filtered.length === 1 ? filtered[0] : undefined);
+    const exact = filtered.length === 1 ? filtered[0] : undefined;
     if (exact && remaining(exact) > 0) {
       onAdd(exact);
       setQ("");
@@ -62,10 +60,6 @@ export function ProductPicker({
             autoFocus
           />
         </div>
-        <p className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground">
-          <ScanBarcode className="size-3.5" />
-          {t("scanHint")}
-        </p>
       </div>
 
       {isLoading ? (
@@ -84,7 +78,7 @@ export function ProductPicker({
               <button
                 key={p.id}
                 type="button"
-                disabled={disabled || out}
+                disabled={out}
                 onClick={() => onAdd(p)}
                 className={cn(
                   "relative flex min-h-24 cursor-pointer flex-col items-start gap-1 rounded-md border bg-card p-3 text-left transition-colors hover:border-primary hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:bg-card",
@@ -92,7 +86,7 @@ export function ProductPicker({
                 )}
               >
                 <span className="line-clamp-2 text-sm font-medium leading-snug">{p.name}</span>
-                <span className="font-mono text-[11px] text-muted-foreground">{p.sku}</span>
+                <span className="font-mono text-[11px] text-muted-foreground">{p.category}</span>
                 <span className="mt-auto flex w-full items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-primary">{formatMoney(p.price, locale)}</span>
                   {out ? (

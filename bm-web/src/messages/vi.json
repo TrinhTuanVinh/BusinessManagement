@@ -2,8 +2,7 @@
   "app": {
     "name": "Quản lý kinh doanh",
     "tagline": "Quản lý kho, đơn hàng và công nợ trong một nơi.",
-    "taglineDesc": "Theo dõi tồn kho, lập đơn bán, xuất hóa đơn và ghi nhận thanh toán nhanh gọn.",
-    "demoBanner": "Đang dùng dữ liệu mẫu (demo) — dữ liệu chỉ lưu tạm trong bộ nhớ máy chủ và mất khi khởi động lại."
+    "taglineDesc": "Theo dõi tồn kho, lập đơn bán, xuất hóa đơn và ghi nhận thanh toán nhanh gọn."
   },
   "nav": {
     "dashboard": "Tổng quan",
@@ -24,7 +23,8 @@
       "sales": "Bán hàng",
       "purchasing": "Mua hàng & kho",
       "finance": "Tài chính",
-      "system": "Hệ thống"
+      "system": "Hệ thống",
+      "catalog": "Danh mục"
     },
     "pos": "Bán hàng (POS)"
   },
@@ -49,8 +49,8 @@
     "generic": "Đã có lỗi xảy ra",
     "notFound": "Không tìm thấy trang này",
     "backHome": "Về trang tổng quan",
-    "notImplementedTitle": "API chưa hỗ trợ chức năng này",
-    "notImplementedDesc": "Backend Go hiện chưa có endpoint cho mục này. Bật NEXT_PUBLIC_DEMO_MODE và vào bằng dữ liệu mẫu để xem giao diện."
+    "notImplementedTitle": "Không tìm thấy",
+    "notImplementedDesc": "Không tìm thấy dữ liệu hoặc API chưa hỗ trợ mục này."
   },
   "validation": {
     "required": "Vui lòng nhập thông tin này",
@@ -76,7 +76,8 @@
     "completed": "Hoàn thành",
     "cancelled": "Đã hủy",
     "draft": "Nháp",
-    "received": "Đã nhập kho"
+    "received": "Đã nhập kho",
+    "confirmed": "Đã xác nhận"
   },
   "auth": {
     "logout": "Đăng xuất",
@@ -94,15 +95,13 @@
     "registerTitle": "Tạo tài khoản",
     "registerDesc": "Điền thông tin để bắt đầu sử dụng.",
     "name": "Họ và tên",
-    "passwordHint": "Từ 6 đến 24 ký tự",
+    "passwordHint": "Từ 10 đến 128 ký tự",
     "confirmPassword": "Nhập lại mật khẩu",
     "registerSuccess": "Đăng ký thành công, hãy đăng nhập",
     "emailExists": "Email này đã được sử dụng",
     "registerFailed": "Đăng ký thất bại, vui lòng thử lại",
     "haveAccount": "Đã có tài khoản?",
-    "or": "hoặc",
-    "demoLogin": "Vào bằng dữ liệu mẫu",
-    "demoHint": "Không cần tài khoản, dữ liệu giả lập để xem thử giao diện."
+    "or": "hoặc"
   },
   "products": {
     "title": "Sản phẩm",
@@ -134,7 +133,15 @@
     "chooseFile": "Chọn file",
     "importDone": "Thành công {success}, thất bại {failed}",
     "importAllFailed": "Toàn bộ dòng đều lỗi (SKU trùng hoặc dữ liệu sai)",
-    "importParseError": "Không đọc được dữ liệu. Kiểm tra lại định dạng CSV/JSON."
+    "importParseError": "Không đọc được dữ liệu. Kiểm tra lại định dạng CSV/JSON.",
+    "editTitle": "Sửa sản phẩm",
+    "editDesc": "Tồn kho không sửa được ở đây.",
+    "edit": "Sửa",
+    "delete": "Xoá",
+    "confirmDelete": "Bấm lần nữa để xoá",
+    "updated": "Đã cập nhật",
+    "deleted": "Đã xoá",
+    "category": "Danh mục"
   },
   "customers": {
     "title": "Khách hàng",
@@ -159,7 +166,12 @@
       "vip": "VIP",
       "regular": "Thường",
       "wholesale": "Bán sỉ"
-    }
+    },
+    "state": "Trạng thái",
+    "active": "Đang hoạt động",
+    "inactive": "Đã ngưng",
+    "activate": "Kích hoạt",
+    "deactivate": "Ngưng"
   },
   "orders": {
     "title": "Đơn bán hàng",
@@ -198,7 +210,10 @@
     "invoiceExists": "Đơn này đã có hóa đơn",
     "summary": "Tóm tắt",
     "editInPos": "Sửa trong POS",
-    "openPos": "Mở POS"
+    "openPos": "Mở POS",
+    "discount": "Giảm giá",
+    "cancelOrder": "Huỷ đơn",
+    "cancelled": "Đã huỷ đơn"
   },
   "invoices": {
     "title": "Hóa đơn",
@@ -259,7 +274,7 @@
     "lowStock": "Sản phẩm sắp hết",
     "customers": "Khách hàng",
     "lowStockTitle": "Cần nhập thêm hàng",
-    "lowStockDesc": "Tồn kho bằng hoặc thấp hơn mức tối thiểu.",
+    "lowStockDesc": "Sản phẩm còn từ 5 trở xuống",
     "allGood": "Tồn kho đang ổn.",
     "noAccess": "Bạn chưa có quyền xem mục này.",
     "recentOrders": "Đơn hàng gần đây",
@@ -479,6 +494,10 @@
     "paidDesc": "Đơn #{order} · Hóa đơn #{invoice}",
     "viewInvoice": "Xem hóa đơn",
     "newSale": "Đơn mới",
-    "partialFail": "Đơn #{id} đã tạo nhưng chưa ghi nhận được thanh toán. Hãy hoàn tất ở màn hình tiếp theo."
+    "partialFail": "Đơn #{id} đã tạo nhưng chưa ghi nhận được thanh toán. Hãy hoàn tất ở màn hình tiếp theo.",
+    "voucher": "Mã giảm giá (nếu có)",
+    "subtotal": "Tạm tính",
+    "createOrder": "Tạo đơn",
+    "orderCreated": "Đã tạo đơn"
   }
 }

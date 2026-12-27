@@ -19,14 +19,9 @@ export interface ProductListParams extends PageParams {
 
 export interface ProductCreateInput {
   name: string;
-  sku: string;
+  category: string;
   price: number;
-  stock_qty: number;
+  stock: number;
 }
 
-export interface ImportResult {
-  total: number;
-  success: number;
-  failed: number;
-  errors: string[];
-}
+export type ProductUpdateInput = Omit<ProductCreateInput, "stock">;

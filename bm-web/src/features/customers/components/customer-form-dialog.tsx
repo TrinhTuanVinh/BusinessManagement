@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { Loader2, Plus } from "lucide-react";
@@ -9,13 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApiErrorToast } from "@/lib/use-api-error";
 import { useCreateCustomer, useUpdateCustomer } from "../hooks";
 import { customerSchema, type CustomerValues } from "../schemas";
 import type { Customer } from "../types";
 
-const EMPTY: CustomerValues = { name: "", phone: "", email: "", customerGroup: 2, address: "" };
+const EMPTY: CustomerValues = { fullName: "", email: "", phone: "", address: "" };
 
 /** Dùng cho cả tạo mới (customer = undefined) và chỉnh sửa. Chế độ sửa do component cha điều khiển `open`. */
 export function CustomerFormDialog({
@@ -38,14 +37,14 @@ export function CustomerFormDialog({
   const isOpen = isEdit ? !!open : innerOpen;
   const setOpen = isEdit ? (o: boolean) => onOpenChange?.(o) : setInnerOpen;
 
-  const { register, control, handleSubmit, reset, formState } = useForm<CustomerValues>({
+  const { register, handleSubmit, reset, formState } = useForm<CustomerValues>({
     resolver: zodResolver(customerSchema(tv)),
     defaultValues: EMPTY,
   });
   const e = formState.errors;
 
   React.useEffect(() => {
-    if (isOpen) reset(customer ? { name: customer.name, phone: customer.phone, email: customer.email, customerGroup: customer.customerGroup, address: customer.address } : EMPTY);
+    if (isOpen) reset(customer ? { fullName: customer.fullName, email: customer.email, phone: customer.phone ?? "", address: customer.address ?? "" } : EMPTY);
   }, [isOpen, customer, reset]);
 
   const pending = create.isPending || update.isPending;
@@ -73,12 +72,13 @@ export function CustomerFormDialog({
           noValidate
           className="grid gap-4"
           onSubmit={handleSubmit((v) => {
-            if (isEdit && customer) update.mutate({ id: customer.id, values: v }, { onSuccess: done, onError });
-            else create.mutate(v, { onSuccess: done, onError });
+            const values = { ...v, phone: v.phone || null, address: v.address || null };
+            if (isEdit && customer) update.mutate({ id: customer.id, values }, { onSuccess: done, onError });
+            else create.mutate(values, { onSuccess: done, onError });
           })}
         >
-          <FormField label={t("name")} htmlFor="c-name" error={e.name?.message}>
-            <Input id="c-name" aria-invalid={!!e.name} {...register("name")} />
+          <FormField label={t("name")} htmlFor="c-name" error={e.fullName?.message}>
+            <Input id="c-name" aria-invalid={!!e.fullName} {...register("fullName")} />
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label={t("phone")} htmlFor="c-phone" error={e.phone?.message}>
@@ -88,24 +88,6 @@ export function CustomerFormDialog({
               <Input id="c-email" type="email" aria-invalid={!!e.email} {...register("email")} />
             </FormField>
           </div>
-          <FormField label={t("group")} htmlFor="c-group" error={e.customerGroup?.message}>
-            <Controller
-              control={control}
-              name="customerGroup"
-              render={({ field }) => (
-                <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
-                  <SelectTrigger id="c-group">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="1">{t("groups.vip")}</SelectItem>
-                    <SelectItem value="2">{t("groups.regular")}</SelectItem>
-                    <SelectItem value="3">{t("groups.wholesale")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </FormField>
           <FormField label={t("address")} htmlFor="c-address" error={e.address?.message}>
             <Input id="c-address" {...register("address")} />
           </FormField>

@@ -11,7 +11,9 @@ export async function toApiError(res: Response): Promise<ApiError> {
   let message = res.statusText || "Request failed";
   try {
     const data = await res.json();
-    if (data && typeof data.error === "string") message = data.error;
+    // API .NET trả ProblemDetails; dữ liệu mẫu và route của Next trả { error }
+    const fieldError = Object.values<string[]>(data?.errors ?? {})[0]?.[0];
+    message = data?.error ?? fieldError ?? data?.detail ?? data?.title ?? message;
   } catch {
     /* body không phải JSON */
   }

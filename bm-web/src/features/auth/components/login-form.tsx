@@ -5,14 +5,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { Database, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { ApiError } from "@/lib/api/errors";
-import { DEMO_ENABLED } from "@/lib/api/demo";
-import { login, loginDemo, logout } from "../api";
+import { login, logout } from "../api";
 import { loginSchema, type LoginValues } from "../schemas";
 
 export function LoginForm() {
@@ -34,14 +33,6 @@ export function LoginForm() {
 
   const mutation = useMutation({
     mutationFn: login,
-    onSuccess: () => {
-      router.replace("/");
-      router.refresh();
-    },
-  });
-
-  const demo = useMutation({
-    mutationFn: loginDemo,
     onSuccess: () => {
       router.replace("/");
       router.refresh();
@@ -84,19 +75,6 @@ export function LoginForm() {
           {t("login")}
         </Button>
       </form>
-
-      {DEMO_ENABLED && (
-        <div className="mt-4">
-          <div className="relative my-4 text-center text-xs text-muted-foreground before:absolute before:left-0 before:top-1/2 before:h-px before:w-[42%] before:bg-border after:absolute after:right-0 after:top-1/2 after:h-px after:w-[42%] after:bg-border">
-            {t("or")}
-          </div>
-          <Button type="button" variant="outline" className="w-full" disabled={demo.isPending} onClick={() => demo.mutate()}>
-            {demo.isPending ? <Loader2 className="animate-spin" /> : <Database />}
-            {t("demoLogin")}
-          </Button>
-          <p className="mt-2 text-center text-xs text-muted-foreground">{t("demoHint")}</p>
-        </div>
-      )}
 
       <p className="mt-6 text-sm text-muted-foreground">
         {t("noAccount")}{" "}

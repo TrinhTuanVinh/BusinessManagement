@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { API_BASE_URL, TOKEN_COOKIE } from "@/lib/api/config";
-import { isDemoToken } from "@/lib/api/demo";
-import { mockRequest } from "@/lib/mock/handler";
 
 async function handler(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
@@ -10,15 +8,6 @@ async function handler(req: NextRequest, ctx: { params: Promise<{ path: string[]
 
   const url = `${API_BASE_URL}/api/${path.join("/")}${req.nextUrl.search}`;
   const hasBody = !["GET", "HEAD", "DELETE"].includes(req.method);
-  console.log("Path:", path);
-  console.log("Upstream:", url);
-  // Chế độ demo: trả dữ liệu giả lập thay vì gọi Go API
-  if (isDemoToken(token)) {
-    const raw = hasBody ? await req.text() : "";
-    const { status, data } = mockRequest(req.method, `/api/${path.join("/")}`, raw ? JSON.parse(raw) : undefined);
-    return NextResponse.json(data, { status });
-  }
-
   let upstream: Response;
   try {
     upstream = await fetch(url, {

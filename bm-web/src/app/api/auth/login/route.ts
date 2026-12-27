@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { API_BASE_URL, TOKEN_COOKIE, TOKEN_MAX_AGE } from "@/lib/api/config";
+import { API_BASE_URL, TOKEN_COOKIE, COOKIE_SECURE } from "@/lib/api/config";
 
 export async function POST(req: NextRequest) {
-  console.log("Upstream URL:", `${API_BASE_URL}/api/auth/login`);
   let upstream: Response;
   try {
     upstream = await fetch(`${API_BASE_URL}/api/auth/login`, {
@@ -21,9 +20,10 @@ export async function POST(req: NextRequest) {
   res.cookies.set(TOKEN_COOKIE, data.accessToken, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: COOKIE_SECURE,
     path: "/",
-    maxAge: TOKEN_MAX_AGE,
+    // Cookie hết hạn cùng lúc với JWT do API cấp
+    expires: new Date(data.expiresAtUtc),
   });
   return res;
 }

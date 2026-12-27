@@ -3,14 +3,9 @@ import type { TFn } from "@/lib/validation";
 
 export const customerSchema = (t: TFn) =>
   z.object({
-    name: z.string().trim().min(1, t("required")),
-    phone: z
-      .string()
-      .trim()
-      .min(1, t("required"))
-      .regex(/^[0-9+()\-\s.]{8,20}$/, t("phone")),
+    fullName: z.string().trim().min(1, t("required")).max(200, t("maxLength", { max: 200 })),
     email: z.string().trim().min(1, t("required")).email(t("email")),
-    customerGroup: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-    address: z.string().trim(),
+    phone: z.string().trim().max(30, t("maxLength", { max: 30 })),
+    address: z.string().trim().max(500, t("maxLength", { max: 500 })),
   });
 export type CustomerValues = z.infer<ReturnType<typeof customerSchema>>;

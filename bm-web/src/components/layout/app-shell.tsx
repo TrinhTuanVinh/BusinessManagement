@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Database, LogOut, Menu, Store, X } from "lucide-react";
+import { LogOut, Menu, Store, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMutation } from "@tanstack/react-query";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
@@ -59,9 +59,8 @@ function Brand() {
   );
 }
 
-export function AppShell({ user, demo = false, children }: { user: User | null; demo?: boolean; children: React.ReactNode }) {
+export function AppShell({ user, children }: { user: User | null; children: React.ReactNode }) {
   const t = useTranslations("auth");
-  const ta = useTranslations("app");
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
 
@@ -107,7 +106,7 @@ export function AppShell({ user, demo = false, children }: { user: User | null; 
           <div className="ml-auto flex items-center gap-1">
             <LocaleSwitcher />
             <div className="mx-2 hidden text-right leading-tight sm:block">
-              <p className="text-sm font-medium">{user?.name ?? "—"}</p>
+              <p className="text-sm font-medium">{user?.role ?? "—"}</p>
               <p className="text-xs text-muted-foreground">{user?.email}</p>
             </div>
             <Button variant="outline" size="sm" onClick={() => logoutMutation.mutate()} disabled={logoutMutation.isPending}>
@@ -116,12 +115,6 @@ export function AppShell({ user, demo = false, children }: { user: User | null; 
             </Button>
           </div>
         </header>
-        {demo && (
-          <div role="status" className="flex items-center gap-2 border-b border-warning/30 bg-warning-soft px-4 py-1.5 text-xs text-warning lg:px-6">
-            <Database className="size-3.5" />
-            {ta("demoBanner")}
-          </div>
-        )}
         <main className="flex-1 p-4 lg:p-6">{children}</main>
       </div>
     </div>

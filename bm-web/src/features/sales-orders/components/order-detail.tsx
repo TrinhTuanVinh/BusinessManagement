@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, Loader2, ReceiptText } from "lucide-react";
+import { ArrowLeft, Ban, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,35 +10,32 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ErrorState } from "@/components/layout/error-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { Link, useRouter } from "@/i18n/navigation";
-import { ApiError } from "@/lib/api/errors";
+import { Link } from "@/i18n/navigation";
 import { formatDate, formatMoney } from "@/lib/format";
 import { useApiErrorToast } from "@/lib/use-api-error";
 import { useCustomers } from "@/features/customers/hooks";
-import { useCreateInvoice } from "@/features/invoices/hooks";
 import { useProducts } from "@/features/products/hooks";
-import { useSalesOrder } from "../hooks";
+import { useCancelSalesOrder, useSalesOrder } from "../hooks";
 
-export function OrderDetail({ id }: { id: number }) {
+export function OrderDetail({ id }: { id: string }) {
   const t = useTranslations("orders");
   const locale = useLocale();
-  const router = useRouter();
   const onError = useApiErrorToast();
   const { data: order, isLoading, error, refetch } = useSalesOrder(id);
   const { data: customers } = useCustomers();
   const { data: products } = useProducts();
-  const createInvoice = useCreateInvoice();
+  const cancel = useCancelSalesOrder();
 
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
   if (isLoading || !order) return <Skeleton className="h-64 w-full" />;
 
   const customer = customers?.find((c) => c.id === order.customerId);
-  const productName = (pid: number) => products?.find((p) => p.id === pid)?.name ?? `#${pid}`;
+  const productName = (pid: string) => products?.find((p) => p.id === pid)?.name ?? `#${pid.slice(-8)}`;
 
   return (
     <>
       <PageHeader
-        title={t("detailTitle", { id: order.id })}
+        title={t("detailTitle", { id: order.id.slice(-8) })}
         description={formatDate(order.createdAt, locale)}
         actions={
           <>
@@ -48,22 +45,16 @@ export function OrderDetail({ id }: { id: number }) {
                 {t("back")}
               </Link>
             </Button>
-            <Button
-              disabled={createInvoice.isPending}
-              onClick={() =>
-                createInvoice.mutate(order.id, {
-                  onSuccess: (inv) => {
-                    toast.success(t("invoiceCreated"));
-                    router.push(`/invoices/${inv.id}`);
-                  },
-                  onError: (err) =>
-                    err instanceof ApiError && err.status === 409 ? toast.error(t("invoiceExists")) : onError(err),
-                })
-              }
-            >
-              {createInvoice.isPending ? <Loader2 className="animate-spin" /> : <ReceiptText />}
-              {t("createInvoice")}
-            </Button>
+            {order.status !== "Cancelled" && (
+              <Button
+                variant="outline"
+                disabled={cancel.isPending}
+                onClick={() => cancel.mutate(order.id, { onSuccess: () => toast.success(t("cancelled")), onError })}
+              >
+                {cancel.isPending ? <Loader2 className="animate-spin" /> : <Ban />}
+                {t("cancelOrder")}
+              </Button>
+            )}
           </>
         }
       />
@@ -84,12 +75,12 @@ export function OrderDetail({ id }: { id: number }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {(order.items ?? []).map((it) => (
-                  <TableRow key={it.id}>
+                {order.items.map((it) => (
+                  <TableRow key={it.productId}>
                     <TableCell className="font-medium">{productName(it.productId)}</TableCell>
                     <TableCell className="text-right">{it.quantity}</TableCell>
                     <TableCell className="text-right">{formatMoney(it.unitPrice, locale)}</TableCell>
-                    <TableCell className="text-right">{formatMoney(it.subTotal, locale)}</TableCell>
+                    <TableCell className="text-right">{formatMoney(it.lineTotal, locale)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -108,7 +99,15 @@ export function OrderDetail({ id }: { id: number }) {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">{t("customer")}</span>
-              <span className="font-medium">{customer?.fullName ?? `#${order.customerId}`}</span>
+              <span className="font-medium">{customer?.fullName ?? `#${order.customerId.slice(-8)}`}</span>
+            </div>
+            <div className="flex items-center justify-between border-t pt-3">
+              <span className="text-muted-foreground">{t("subTotal")}</span>
+              <span>{formatMoney(order.subtotal, locale)}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">{t("discount")}{order.voucherCode && ` (${order.voucherCode})`}</span>
+              <span>-{formatMoney(order.discount, locale)}</span>
             </div>
             <div className="flex items-center justify-between border-t pt-3">
               <span className="text-muted-foreground">{t("total")}</span>
