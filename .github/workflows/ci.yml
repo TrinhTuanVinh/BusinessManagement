@@ -29,3 +29,11 @@ jobs:
       - run: docker build -f src/BusinessManagement.Api/Dockerfile -t bm-api .
       - run: docker build -f src/BusinessManagement.Worker/Dockerfile -t bm-worker .
       - run: docker build -f src/BusinessManagement.Infrastructure/Dockerfile -t bm-migrate .
+  web-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config -q
+        env: { POSTGRES_PASSWORD: ci, RABBITMQ_PASSWORD: ci, REDIS_PASSWORD: ci, JWT_KEY: ci }
+      - run: docker build -t bm-web ./bm-web

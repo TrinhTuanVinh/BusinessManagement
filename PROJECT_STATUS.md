@@ -267,3 +267,10 @@ Pub/Sub thật (queue thứ hai ghi `AuditLog`), Chain of Responsibility (tách 
 - Pod đang tắt vẫn có thể nhận request mới trong lúc chờ gỡ khỏi Service; `preStop` sleep lấp khoảng trống đó.
 - Readiness hỏng thì pod bị gỡ khỏi Service, không bị restart.
 - Đo có đối chứng: lần đo đầu qua `host.docker.internal` bị timeout nên không kết luận được.
+## Ngày 26: khớp frontend với API (mở đầu GĐ 2C)
+- Thêm `bm-web/` (Next.js 15, BFF), cổng 3001; hợp đồng và giới hạn ở `docs/SPEC.md`.
+- Khớp API: auth, khách hàng, sản phẩm, đơn hàng; POS thành màn hình tạo đơn.
+- Gỡ dữ liệu mẫu và các trang chưa có API.
+- Sửa `docker-compose.yml` lỗi YAML; CI kiểm tra compose và build web.
+- Chưa kiểm thử đầu cuối với API .NET thật.
+- Tiếp theo: refresh token.

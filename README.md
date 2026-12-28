@@ -79,6 +79,7 @@ cp .env.example .env          # PowerShell: Copy-Item .env.example .env
 # edit .env: set POSTGRES_PASSWORD, RABBITMQ_PASSWORD, REDIS_PASSWORD (letters and digits only) and JWT_KEY (at least 32 characters)
 docker compose up -d --build
 ```
+- Web UI: http://localhost:3001 (partial, see [`docs/SPEC.md`](docs/SPEC.md))
 - API: http://localhost:8080 (health check: `/health`)
 - API docs (Swagger UI): http://localhost:8080/swagger
 - RabbitMQ management UI: http://localhost:15672 (user and password from `.env`)
@@ -202,8 +203,9 @@ src/
 tests/
   BusinessManagement.UnitTests/        domain and application logic
   BusinessManagement.IntegrationTests/ real PostgreSQL and RabbitMQ (Testcontainers), HTTP end to end
+bm-web/                                   Next.js front end (backend-for-frontend)
 scripts/                               seed-dev.sql: sample data for a development database
-docker-compose.yml                     PostgreSQL, RabbitMQ, API and worker
+docker-compose.yml                     PostgreSQL, RabbitMQ, Redis, API, worker and web
 .github/workflows/ci.yml               build and test on every push
 ```
 
