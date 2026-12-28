@@ -23,7 +23,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
               {t(`groups.${group}`)}
             </p>
           )}
-          {NAV_ITEMS.filter((i) => i.group === group).map(({ href, key, icon: Icon }) => {
+          {NAV_ITEMS.filter((i) => i.group === group).map(({ href, key, icon: Icon, soon }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
             return (
               <Link
@@ -38,6 +38,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
               >
                 <Icon className="size-4" />
                 {t(key)}
+                {soon && <span className="ml-auto rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase">{t("soon")}</span>}
               </Link>
             );
           })}

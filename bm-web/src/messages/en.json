@@ -26,7 +26,8 @@
       "system": "System",
       "catalog": "Catalog"
     },
-    "pos": "Point of sale"
+    "pos": "Point of sale",
+    "soon": "Soon"
   },
   "common": {
     "search": "Search...",
@@ -499,5 +500,9 @@
     "subtotal": "Subtotal",
     "createOrder": "Create order",
     "orderCreated": "Order created"
+  },
+  "roadmap": {
+    "description": "No API yet. Planned for phase {phase}.",
+    "features": "Planned features"
   }
 }

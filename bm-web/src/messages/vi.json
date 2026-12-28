@@ -26,7 +26,8 @@
       "system": "Hệ thống",
       "catalog": "Danh mục"
     },
-    "pos": "Bán hàng (POS)"
+    "pos": "Bán hàng (POS)",
+    "soon": "Sắp có"
   },
   "common": {
     "search": "Tìm kiếm...",
@@ -499,5 +500,9 @@
     "subtotal": "Tạm tính",
     "createOrder": "Tạo đơn",
     "orderCreated": "Đã tạo đơn"
+  },
+  "roadmap": {
+    "description": "Chưa có API. Dự kiến làm ở giai đoạn {phase}.",
+    "features": "Tính năng cần làm"
   }
 }
